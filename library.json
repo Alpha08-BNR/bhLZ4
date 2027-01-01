@@ -1,0 +1,16 @@
+{
+  "name": "bhLZ4",
+  "version": "0.1.0",
+  "license": "MIT",
+  "description": "Zero-allocation C11 LZ4 codec with CRC-protected ASCII framing",
+  "keywords": ["lz4", "compression", "base64", "uart", "embedded"],
+  "frameworks": "*",
+  "platforms": "*",
+  "headers": "bhlz4.h",
+  "build": {
+    "srcDir": "src",
+    "includeDir": "include",
+    "srcFilter": "+<bhx.c> +<bhlz.c> +<bhx_chapoly.c>",
+    "flags": "-std=gnu11"
+  }
+}

@@ -1,0 +1,57 @@
+menuconfig BHLZ4
+    bool "bhLZ4 codec"
+
+if BHLZ4
+
+choice BHLZ_FRAME
+    prompt "bhx binary frame size"
+    default BHLZ_FRAME_192
+
+config BHLZ_FRAME_48
+    bool "48 bytes"
+config BHLZ_FRAME_96
+    bool "96 bytes"
+config BHLZ_FRAME_192
+    bool "192 bytes"
+config BHLZ_FRAME_384
+    bool "384 bytes"
+endchoice
+
+config BHLZ_FRAME_BIN
+    int
+    default 48 if BHLZ_FRAME_48
+    default 96 if BHLZ_FRAME_96
+    default 384 if BHLZ_FRAME_384
+    default 192
+
+choice BHLZ_WINDOW
+    prompt "LZ4 window size"
+    default BHLZ_WINDOW_4K
+
+config BHLZ_WINDOW_4K
+    bool "4 KB"
+config BHLZ_WINDOW_8K
+    bool "8 KB"
+config BHLZ_WINDOW_16K
+    bool "16 KB"
+config BHLZ_WINDOW_32K
+    bool "32 KB"
+endchoice
+
+config BHLZ_WINDOW_SIZE
+    int
+    default 8192 if BHLZ_WINDOW_8K
+    default 16384 if BHLZ_WINDOW_16K
+    default 32768 if BHLZ_WINDOW_32K
+    default 4096
+
+config BHLZ_SIMD
+    bool "128-bit vector base64 (GCC/Clang)"
+    default n
+
+config BHLZ_HASH_LOG
+    int "Encoder hash table size (log2 entries)"
+    range 8 15
+    default 11
+
+endif

@@ -1,0 +1,61 @@
+set(BHLZ_SOURCES src/bhx.c src/bhlz.c src/bhx_chapoly.c)
+
+macro(bhlz_kconfig_defs target scope)
+    if(CONFIG_BHLZ_FRAME_BIN)
+        target_compile_definitions(${target} ${scope}
+            BHX_FRAME_BIN=${CONFIG_BHLZ_FRAME_BIN}
+            BHLZ_WINDOW_SIZE=${CONFIG_BHLZ_WINDOW_SIZE}
+            BHLZ_HASH_LOG=${CONFIG_BHLZ_HASH_LOG})
+    endif()
+    if(CONFIG_BHLZ_SIMD)
+        target_compile_definitions(${target} ${scope} BHX_SIMD=1)
+    endif()
+endmacro()
+
+if(ESP_PLATFORM)
+    idf_component_register(SRCS ${BHLZ_SOURCES} INCLUDE_DIRS include)
+    bhlz_kconfig_defs(${COMPONENT_LIB} PUBLIC)
+elseif(ZEPHYR_BASE)
+    if(CONFIG_BHLZ4)
+        zephyr_include_directories(include)
+        zephyr_compile_definitions(
+            BHX_FRAME_BIN=${CONFIG_BHLZ_FRAME_BIN}
+            BHLZ_WINDOW_SIZE=${CONFIG_BHLZ_WINDOW_SIZE}
+            BHLZ_HASH_LOG=${CONFIG_BHLZ_HASH_LOG})
+        if(CONFIG_BHLZ_SIMD)
+            zephyr_compile_definitions(BHX_SIMD=1)
+        endif()
+        zephyr_library()
+        zephyr_library_sources(${BHLZ_SOURCES})
+        zephyr_library_compile_options(-std=c11)
+    endif()
+else()
+    cmake_minimum_required(VERSION 3.16)
+    project(bhlz4 VERSION 0.1.0 LANGUAGES C)
+    set(BHX_FRAME_BIN 192 CACHE STRING "48, 96, 192 or 384")
+    set(BHLZ_WINDOW_SIZE 4096 CACHE STRING "4096 to 32768")
+    option(BHX_SIMD "Use 128-bit vector base64" OFF)
+    add_library(bhlz4 STATIC ${BHLZ_SOURCES})
+    add_library(bhlz4::bhlz4 ALIAS bhlz4)
+    target_include_directories(bhlz4 PUBLIC include)
+    target_compile_features(bhlz4 PUBLIC c_std_11)
+    target_compile_definitions(bhlz4 PUBLIC
+        BHX_FRAME_BIN=${BHX_FRAME_BIN} BHLZ_WINDOW_SIZE=${BHLZ_WINDOW_SIZE})
+
+    if(BHX_SIMD)
+        target_compile_definitions(bhlz4 PUBLIC BHX_SIMD=1)
+    endif()
+
+    if(CMAKE_CURRENT_SOURCE_DIR STREQUAL CMAKE_SOURCE_DIR)
+        add_executable(bhlz4-cli cli/bhlz4_cli.c)
+        target_link_libraries(bhlz4-cli PRIVATE bhlz4)
+        target_compile_definitions(bhlz4-cli PRIVATE _CRT_SECURE_NO_WARNINGS)
+        enable_testing()
+        add_executable(test_bhx test/test_bhx.c)
+        target_link_libraries(test_bhx PRIVATE bhlz4)
+        add_test(NAME test_bhx COMMAND test_bhx)
+        add_executable(selftest test/selftest_host.c test/selftest.c)
+        target_link_libraries(selftest PRIVATE bhlz4)
+        add_test(NAME selftest COMMAND selftest)
+    endif()
+endif()
