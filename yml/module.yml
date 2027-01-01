@@ -1,0 +1,4 @@
+name: bhlz4
+build:
+  cmake: .
+  kconfig: Kconfig
